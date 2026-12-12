@@ -18,7 +18,9 @@ export default function ThemeToggle({ label }: { label: string }) {
       aria-label={label}
       onClick={() => {
         if (document.startViewTransition)
-          document.startViewTransition(toggleTheme);
+          document
+            .startViewTransition(toggleTheme)
+            .ready.catch(() => undefined);
         else toggleTheme();
       }}
       className="rounded-lg bg-cv-chip p-1.75 text-cv-accent hover:opacity-75"

@@ -86,7 +86,7 @@ const rightProjects = [
   {
     title: "Container Images for OSS Projects",
     description:
-      "Builds of open-source projects into container images with light patches where needed or bleeding-edge experience.",
+      "Builds of open-source projects into container images with light patches where needed or for a bleeding-edge experience.",
     links: ["https://git.horse/oss-images"],
   },
   {
