@@ -58,7 +58,7 @@ export default function Footer() {
           Node.js
         </a>{" "}
         through{" "}
-        <a href="https://www.caddyserver.com" target="_blank">
+        <a href="https://caddyserver.com" target="_blank">
           Caddy
         </a>
         , tracked by{" "}

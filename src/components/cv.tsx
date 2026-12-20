@@ -26,7 +26,7 @@ export default function Cv({ lang }: { lang: Lang }) {
   return (
     <div className="flex min-h-dvh flex-col bg-cv-bg font-features-['cv11','ss03'] text-cv-ink scheme-light-dark theme-light:scheme-light theme-dark:scheme-dark">
       <header className="bg-cv-surface">
-        <div className="mx-auto flex max-w-360 items-center gap-4.5 px-5 py-5 max-[360px]:gap-3 sm:px-12">
+        <div className="mx-auto flex max-w-360 items-center gap-4.5 px-5 py-5 max-[360px]:gap-3 max-[320px]:flex-wrap sm:px-12">
           <Magic name="avatar">
             <Image
               src="https://cdn.engineering/vapronva-pw/images/pfp/new-2022-hkc-out.jpeg"
@@ -46,7 +46,7 @@ export default function Cv({ lang }: { lang: Lang }) {
               <span className="font-[350] text-cv-muted">, Selectel</span>
             </p>
           </div>
-          <div className="flex shrink-0 items-center gap-2 print:hidden">
+          <div className="flex shrink-0 items-center gap-2 max-[320px]:basis-full print:hidden">
             <ThemeToggle label={content.theme} />
             <a
               href={`/${otherLang}`}
