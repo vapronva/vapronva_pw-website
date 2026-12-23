@@ -14,9 +14,8 @@ import {
 } from "@icons-pack/react-simple-icons";
 
 import Card from "~/components/card";
-import SocialLink from "~/components/social-link";
 
-const socialLinks = [
+const contacts = [
   { icon: SiMatrix, name: "Matrix" },
   { href: "https://t.me/vapron_va", icon: SiTelegram, name: "Telegram" },
   {
@@ -60,15 +59,27 @@ const socialLinks = [
   },
 ];
 
-export default function ContactSection() {
+export default function Contacts() {
   return (
     <Card
       id="contact"
-      className="mt-3 shadow-mc_2f7c_4/10 [--card-photo:url(https://cdn.engineering/vapronva-pw/images/idminebg/mc-2f7c-4.jpeg)] sm:mt-6 sm:p-7"
+      data-part="contacts"
+      className="mt-3 shadow-[#2e3d59]/10 [--card-photo:url(https://cdn.engineering/vapronva-pw/images/idminebg/mc-2f7c-4.jpeg)] sm:mt-6 sm:p-7"
     >
-      <div className="grid grid-cols-4 place-items-center gap-x-12 gap-y-2 max-[320px]:grid-cols-3 sm:grid-cols-6 sm:gap-y-6 lg:grid-cols-12">
-        {socialLinks.map((link) => (
-          <SocialLink key={link.name} {...link} />
+      <div className="grid grid-cols-4 place-items-center gap-x-12 gap-y-2 max-[20rem]:grid-cols-3 max-[15rem]:grid-cols-2 sm:grid-cols-6 sm:gap-y-6 lg:grid-cols-12">
+        {contacts.map(({ icon: Icon, name, ...link }) => (
+          <a
+            key={name}
+            {...link}
+            className={`text-center ${link.href ? "transition hover:drop-shadow-glow_sm_4" : "cursor-not-allowed text-gray-400"}`}
+          >
+            <Icon
+              title=""
+              className={`mx-auto mb-1 size-5 ${link.href ? "text-blue-100/80" : "opacity-80"}`}
+              aria-hidden="true"
+            />
+            <p>{name}</p>
+          </a>
         ))}
       </div>
     </Card>

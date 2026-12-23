@@ -1,45 +1,9 @@
 "use client";
 
-import {
-  addTransitionType,
-  createContext,
-  startTransition,
-  use,
-  useLayoutEffect,
-  useRef,
-  useState,
-  ViewTransition,
-  type MouseEventHandler,
-  type ReactNode,
-} from "react";
+import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { flushSync, preconnect } from "react-dom";
 
-const REVEAL_MS = 800;
-
-type Departure = {
-  x: number;
-  y: number;
-  fallbackTimer: number;
-  leave: () => void;
-};
-
-const HandoffContext = createContext<
-  MouseEventHandler<HTMLAnchorElement> | undefined
->(undefined);
-
-export function HandoffLink({
-  href,
-  children,
-}: {
-  href: string;
-  children: ReactNode;
-}) {
-  return (
-    <a href={href} onClick={use(HandoffContext)}>
-      {children}
-    </a>
-  );
-}
+const CV_URL = "https://vapronva.ru/en";
 
 function canAnimate() {
   return (
@@ -48,102 +12,111 @@ function canAnimate() {
   );
 }
 
+function nameVisibleParts(isShared: (name: string) => boolean) {
+  const names = new Set<string>();
+  for (const part of document.querySelectorAll<HTMLElement>("[data-part]")) {
+    const { part: name = "none" } = part.dataset;
+    const { top, bottom } = part.getBoundingClientRect();
+    const isNamed = bottom > 0 && top < innerHeight && isShared(name);
+    part.style.viewTransitionName = isNamed ? name : "none";
+    if (isNamed) names.add(name);
+  }
+  return names;
+}
+
 export default function Handoff({
-  to,
+  cv,
   children,
 }: {
-  to: ReactNode;
+  cv: ReactNode;
   children: ReactNode;
 }) {
-  const [departure, setDeparture] = useState<Departure | null>(null);
-  const isDeparting = useRef(false);
-  useLayoutEffect(() => {
-    if (departure) scrollTo(0, 0);
-  }, [departure]);
-  const depart: MouseEventHandler<HTMLAnchorElement> = (event) => {
-    const isPlainClick =
-      event.button === 0 &&
-      !event.metaKey &&
-      !event.ctrlKey &&
-      !event.shiftKey &&
-      !event.altKey;
-    if (!isPlainClick || !canAnimate()) return;
+  const [isDeparting, setIsDeparting] = useState(false);
+  const isBusy = useRef(false);
+  const depart = (event: MouseEvent<HTMLAnchorElement>) => {
+    const { metaKey, ctrlKey, shiftKey, altKey, currentTarget: link } = event;
+    if (metaKey || ctrlKey || shiftKey || altKey || !canAnimate()) return;
     event.preventDefault();
-    if (isDeparting.current) return;
-    isDeparting.current = true;
-    const { href } = event.currentTarget;
-    const { x, y, width, height } = event.currentTarget.getBoundingClientRect();
-    preconnect(href);
-    const abandon = new AbortController();
-    let hasLeft = false;
-    const leave = () => {
-      if (hasLeft || abandon.signal.aborted) return;
-      hasLeft = true;
-      if (process.env.NODE_ENV === "development") return;
-      location.assign(href);
-    };
-    const stay = () => {
-      abandon.abort();
-      isDeparting.current = false;
-      flushSync(() => setDeparture(null));
-      Array.from(document.links)
-        .find((link) => link.href === href)
-        ?.focus();
-    };
-    addEventListener("pagehide", stay, { signal: abandon.signal });
-    addEventListener(
-      "keydown",
-      (keyEvent) => {
-        if (keyEvent.key === "Escape") stay();
+    if (isBusy.current) return;
+    isBusy.current = true;
+    preconnect(CV_URL);
+    const { x, y, width, height } = link.getBoundingClientRect();
+    const centerX = x + width / 2;
+    const centerY = y + height / 2;
+    const radius = Math.hypot(
+      Math.max(centerX, innerWidth - centerX),
+      Math.max(centerY, innerHeight - centerY),
+    );
+    const { style } = document.documentElement;
+    style.setProperty("--reveal-center", `${centerX}px ${centerY}px`);
+    style.setProperty("--reveal-radius", `${radius}px`);
+    const names = nameVisibleParts(() => true);
+    const cancellation = new AbortController();
+    const { signal } = cancellation;
+    const transition = document.startViewTransition({
+      types: ["handoff"],
+      update: () => {
+        if (signal.aborted) return;
+        flushSync(() => setIsDeparting(true));
+        scrollTo(0, 0);
+        nameVisibleParts((name) => names.has(name));
       },
-      { signal: abandon.signal },
-    );
-    window.navigation?.addEventListener("navigateerror", stay, {
-      signal: abandon.signal,
     });
-    const fallbackTimer = window.setTimeout(leave, REVEAL_MS);
-    startTransition(() => {
-      addTransitionType("handoff");
-      setDeparture({
-        x: x + width / 2,
-        y: y + height / 2,
-        fallbackTimer,
-        leave,
-      });
-    });
+    const stay = () => {
+      cancellation.abort();
+      transition.skipTransition();
+      isBusy.current = false;
+      flushSync(() => setIsDeparting(false));
+      link.focus();
+    };
+    const stayOnEscape = ({ key }: KeyboardEvent) => {
+      if (key === "Escape") stay();
+    };
+    addEventListener("pageswap", stay, { signal });
+    addEventListener("pagehide", stay, { signal });
+    addEventListener("keydown", stayOnEscape, { signal });
+    window.navigation?.addEventListener("navigateerror", stay, { signal });
+    const leave = () => {
+      if (signal.aborted || process.env.NODE_ENV === "development") return;
+      removeEventListener("pageswap", stay);
+      location.assign(CV_URL);
+    };
+    transition.ready.catch(() => undefined);
+    void transition.finished.then(leave, leave);
   };
-  if (!departure)
-    return (
-      <ViewTransition key="from" exit="handoff" default="none">
-        <HandoffContext value={depart}>{children}</HandoffContext>
-      </ViewTransition>
-    );
   return (
-    <ViewTransition
-      key="to"
-      enter="handoff"
-      default="none"
-      onEnter={(instance) => {
-        const { x, y, fallbackTimer, leave } = departure;
-        clearTimeout(fallbackTimer);
-        const radius = Math.hypot(
-          Math.max(x, innerWidth - x),
-          Math.max(y, innerHeight - y),
-        );
-        const reveal = instance.new.animate(
-          {
-            clipPath: [
-              `circle(0 at ${x}px ${y}px)`,
-              `circle(${radius}px at ${x}px ${y}px)`,
-            ],
-          },
-          { duration: REVEAL_MS, easing: "cubic-bezier(0.4, 0, 0.2, 1)" },
-        );
-        void reveal.finished.then(leave, leave);
-        return () => reveal.cancel();
-      }}
-    >
-      <div inert>{to}</div>
-    </ViewTransition>
+    <>
+      <div hidden={isDeparting} className="contents">
+        <script
+          type="speculationrules"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              prefetch: [{ urls: [CV_URL], eagerness: "moderate" }],
+            }),
+          }}
+        />
+        <p className="bg-linear-to-r from-regal-blue to-cyan-900 p-2 text-center text-xn leading-tightie font-extralight text-white/90 sm:p-1.5 [&_a]:drop-shadow-glow_lg [&_a]:transition [&_a]:hover:drop-shadow-glow_lg_2">
+          Pssst… My somewhat professional website is at{" "}
+          <a href={CV_URL} target="_self" onClick={depart}>
+            vapronva.ru
+          </a>
+          . Also, I self-host tons of stuff at{" "}
+          <a href="https://docker.house" target="_self">
+            docker.house
+          </a>{" "}
+          and many others with my{" "}
+          <a href="https://cmld.network" target="_self">
+            cmld.network
+          </a>
+          . And yes, I have 70+ domains.
+        </p>
+        {children}
+      </div>
+      {isDeparting ? (
+        <div inert className="scheme-light-dark [view-transition-name:cv]">
+          {cv}
+        </div>
+      ) : null}
+    </>
   );
 }

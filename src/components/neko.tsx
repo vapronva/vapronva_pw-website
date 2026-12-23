@@ -2,141 +2,94 @@
 
 import { useEffect, useEffectEvent, useRef } from "react";
 
-import useReducedMotion from "~/components/use-reduced-motion";
+const sprites = {
+  idle: ["-96px -96px"],
+  alert: ["-224px -96px"],
+  scratchSelf: ["-160px 0", "-192px 0", "-224px 0"],
+  scratchWallN: ["0 0", "0 -32px"],
+  scratchWallS: ["-224px -32px", "-192px -64px"],
+  scratchWallE: ["-64px -64px", "-64px -96px"],
+  scratchWallW: ["-128px 0", "-128px -32px"],
+  tired: ["-96px -64px"],
+  sleeping: ["-64px 0", "-64px -32px"],
+  N: ["-32px -64px", "-32px -96px"],
+  NE: ["0 -64px", "0 -96px"],
+  E: ["-96px 0", "-96px -32px"],
+  SE: ["-160px -32px", "-160px -64px"],
+  S: ["-192px -96px", "-224px -64px"],
+  SW: ["-160px -96px", "-192px -32px"],
+  W: ["-128px -64px", "-128px -96px"],
+  NW: ["-32px 0", "-32px -32px"],
+};
 
-type Sprite = [number, number];
-
-const spriteSets = {
-  idle: [[-3, -3]],
-  alert: [[-7, -3]],
-  scratchSelf: [
-    [-5, 0],
-    [-6, 0],
-    [-7, 0],
-  ],
-  scratchWallN: [
-    [0, 0],
-    [0, -1],
-  ],
-  scratchWallS: [
-    [-7, -1],
-    [-6, -2],
-  ],
-  scratchWallE: [
-    [-2, -2],
-    [-2, -3],
-  ],
-  scratchWallW: [
-    [-4, 0],
-    [-4, -1],
-  ],
-  tired: [[-3, -2]],
-  sleeping: [
-    [-2, 0],
-    [-2, -1],
-  ],
-  N: [
-    [-1, -2],
-    [-1, -3],
-  ],
-  NE: [
-    [0, -2],
-    [0, -3],
-  ],
-  E: [
-    [-3, 0],
-    [-3, -1],
-  ],
-  SE: [
-    [-5, -1],
-    [-5, -2],
-  ],
-  S: [
-    [-6, -3],
-    [-7, -2],
-  ],
-  SW: [
-    [-5, -3],
-    [-6, -1],
-  ],
-  W: [
-    [-4, -2],
-    [-4, -3],
-  ],
-  NW: [
-    [-1, 0],
-    [-1, -1],
-  ],
-} satisfies Record<string, Sprite[]>;
-
-type SpriteName = keyof typeof spriteSets;
-
-const MAX_BACKLOG_MS = 250;
+type SpriteName = keyof typeof sprites;
 
 export default function Neko({ speed }: { speed: number }) {
   const catRef = useRef<HTMLDivElement>(null);
   const readSpeed = useEffectEvent(() => speed);
-  const isReducedMotion = useReducedMotion();
   useEffect(() => {
     const cat = catRef.current;
-    if (!cat || isReducedMotion) return;
-    let nekoPosX = 32;
-    let nekoPosY = 32;
-    let mousePosX = 0;
-    let mousePosY = 0;
-    let frameCount = 0;
+    if (!cat) return;
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    const teardown = new AbortController();
+    const { signal } = teardown;
+    let x = 32;
+    let y = 32;
+    let mouseX = 0;
+    let mouseY = 0;
+    let frame = 0;
     let idleTime = 0;
     let idleAnimation: SpriteName | null = null;
-    let idleAnimationFrame = 0;
-    const setSprite = (name: SpriteName, frameIndex: number) => {
-      const sprites = spriteSets[name];
-      const sprite = sprites[frameIndex % sprites.length];
-      if (!sprite) return;
-      cat.style.backgroundPosition = `${sprite[0] * 32}px ${sprite[1] * 32}px`;
+    let idleFrame = 0;
+    let timer = 0;
+    const setSprite = (name: SpriteName, index: number) => {
+      const frames = sprites[name];
+      cat.style.backgroundPosition = frames[index % frames.length] ?? "";
     };
-    const resetIdleAnimation = () => {
+    const moveTo = (nextX: number, nextY: number) => {
+      x = Math.min(Math.max(16, nextX), innerWidth - 16);
+      y = Math.min(Math.max(16, nextY), innerHeight - 16);
+      cat.style.left = `${x - 16}px`;
+      cat.style.top = `${y - 16}px`;
+    };
+    const stopIdleAnimation = () => {
       idleAnimation = null;
-      idleAnimationFrame = 0;
+      idleFrame = 0;
+    };
+    const pickIdleAnimation = () => {
+      const choices: SpriteName[] = ["sleeping", "scratchSelf"];
+      if (x < 32) choices.push("scratchWallW");
+      if (y < 32) choices.push("scratchWallN");
+      if (x > innerWidth - 32) choices.push("scratchWallE");
+      if (y > innerHeight - 32) choices.push("scratchWallS");
+      return choices[Math.floor(Math.random() * choices.length)] ?? null;
     };
     const idle = () => {
       idleTime += 1;
-      if (
-        idleTime > 10 &&
-        Math.floor(Math.random() * 200) === 0 &&
-        idleAnimation === null
-      ) {
-        const choices: SpriteName[] = ["sleeping", "scratchSelf"];
-        if (nekoPosX < 32) choices.push("scratchWallW");
-        if (nekoPosY < 32) choices.push("scratchWallN");
-        if (nekoPosX > innerWidth - 32) choices.push("scratchWallE");
-        if (nekoPosY > innerHeight - 32) choices.push("scratchWallS");
-        idleAnimation =
-          choices[Math.floor(Math.random() * choices.length)] ?? null;
-      }
-      if (idleAnimation === null) {
+      if (!idleAnimation && idleTime > 10 && Math.random() < 1 / 200)
+        idleAnimation = pickIdleAnimation();
+      if (!idleAnimation) {
         setSprite("idle", 0);
         return;
       }
-      if (idleAnimation === "sleeping") {
-        if (idleAnimationFrame < 8) setSprite("tired", 0);
-        else setSprite("sleeping", Math.floor(idleAnimationFrame / 4));
-        if (idleAnimationFrame > 192) resetIdleAnimation();
-      } else {
-        setSprite(idleAnimation, idleAnimationFrame);
-        if (idleAnimationFrame > 9) resetIdleAnimation();
-      }
-      idleAnimationFrame += 1;
+      const isSleeping = idleAnimation === "sleeping";
+      if (!isSleeping) setSprite(idleAnimation, idleFrame);
+      else if (idleFrame < 8) setSprite("tired", 0);
+      else setSprite("sleeping", Math.floor(idleFrame / 4));
+      if (idleFrame > (isSleeping ? 192 : 9)) stopIdleAnimation();
+      idleFrame += 1;
     };
     const tick = () => {
-      frameCount += 1;
-      const diffX = nekoPosX - mousePosX;
-      const diffY = nekoPosY - mousePosY;
+      frame += 1;
+      moveTo(x, y);
+      const diffX = x - Math.min(mouseX, innerWidth);
+      const diffY = y - Math.min(mouseY, innerHeight);
       const distance = Math.hypot(diffX, diffY);
       if (distance < 48) {
         idle();
         return;
       }
-      resetIdleAnimation();
+      stopIdleAnimation();
       if (idleTime > 1) {
         setSprite("alert", 0);
         idleTime = Math.min(idleTime, 7) - 1;
@@ -147,42 +100,33 @@ export default function Neko({ speed }: { speed: number }) {
       const westEast =
         diffX / distance > 0.5 ? "W" : diffX / distance < -0.5 ? "E" : "";
       const direction: SpriteName | "" = `${northSouth}${westEast}`;
-      if (direction) setSprite(direction, frameCount);
+      if (direction) setSprite(direction, frame);
       const step = Math.min(10 * readSpeed(), distance);
-      nekoPosX -= (diffX / distance) * step;
-      nekoPosY -= (diffY / distance) * step;
-      nekoPosX = Math.min(Math.max(16, nekoPosX), innerWidth - 16);
-      nekoPosY = Math.min(Math.max(16, nekoPosY), innerHeight - 16);
-      cat.style.left = `${nekoPosX - 16}px`;
-      cat.style.top = `${nekoPosY - 16}px`;
+      moveTo(x - (diffX / distance) * step, y - (diffY / distance) * step);
     };
-    const handleMouseMove = (event: MouseEvent) => {
-      mousePosX = event.clientX;
-      mousePosY = event.clientY;
+    const run = () => {
+      clearTimeout(timer);
+      if (reducedMotion.matches) return;
+      timer = window.setTimeout(run, Math.max(1000 / 60, 100 / readSpeed()));
+      tick();
     };
-    document.addEventListener("mousemove", handleMouseMove);
-    let lastTickAt = performance.now();
-    let rafId = 0;
-    const onAnimationFrame = (now: number) => {
-      rafId = requestAnimationFrame(onAnimationFrame);
-      const tickIntervalMs = Math.max(1000 / 60, 100 / readSpeed());
-      lastTickAt = Math.max(lastTickAt, now - MAX_BACKLOG_MS);
-      while (now - lastTickAt >= tickIntervalMs) {
-        lastTickAt += tickIntervalMs;
-        tick();
-      }
+    const trackMouse = (event: MouseEvent) => {
+      mouseX = event.clientX;
+      mouseY = event.clientY;
     };
-    rafId = requestAnimationFrame(onAnimationFrame);
+    document.addEventListener("mousemove", trackMouse, { signal });
+    reducedMotion.addEventListener("change", run, { signal });
+    run();
     return () => {
-      document.removeEventListener("mousemove", handleMouseMove);
-      cancelAnimationFrame(rafId);
+      teardown.abort();
+      clearTimeout(timer);
     };
-  }, [isReducedMotion]);
+  }, []);
   return (
     <div
       ref={catRef}
       aria-hidden="true"
-      className="pointer-events-none fixed top-4 left-4 z-2147483647 size-8 bg-[url(https://cdn.engineering/vapronva-pw/neko.gif)] bg-position-[-96px_-96px] [image-rendering:pixelated] motion-reduce:hidden"
+      className="pointer-events-none fixed top-[16px] left-[16px] z-2147483647 size-[32px] bg-[url(https://cdn.engineering/vapronva-pw/neko.gif)] bg-position-[-96px_-96px] [image-rendering:pixelated] motion-reduce:hidden"
     />
   );
 }

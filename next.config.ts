@@ -5,20 +5,8 @@ const config: NextConfig = {
   output: "standalone",
   agentRules: false,
   poweredByHeader: false,
+  compress: false,
   images: { unoptimized: true },
-  outputFileTracingExcludes: {
-    "*": [
-      "node_modules/.pnpm/@img+*/**",
-      "node_modules/.pnpm/sharp@*/**",
-      "node_modules/@img/**",
-      "node_modules/sharp/**",
-    ],
-  },
-  compiler: {
-    define: {
-      __SENTRY_DEBUG__: false,
-    },
-  },
   allowedDevOrigins: ["10.200.0.20"],
   redirects: () => [
     {
@@ -40,4 +28,9 @@ export default withSentryConfig(config, {
   org: "cmld",
   project: "vapronvapw-web",
   sentryUrl: "https://sentry.cumlord.ru/",
+  bundleSizeOptimizations: {
+    excludeDebugStatements: true,
+    excludeReplayIframe: true,
+    excludeReplayShadowDom: true,
+  },
 });

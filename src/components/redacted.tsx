@@ -6,11 +6,11 @@ export default function Redacted({
   children: string;
 }) {
   return (
-    <span className="bg-current select-none [print-color-adjust:exact]">
-      <span aria-hidden="true" className="text-transparent">
+    <span className="bg-current [print-color-adjust:exact]">
+      <span aria-hidden="true" className="text-transparent select-none">
         {children}
       </span>
-      <span className="sr-only">{label}</span>
+      <span className="text-[0px]">{label}</span>
     </span>
   );
 }

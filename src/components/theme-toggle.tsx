@@ -4,7 +4,8 @@ function toggleTheme() {
   const root = document.documentElement;
   const isDark =
     root.dataset.theme === "dark" ||
-    (!root.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+    (root.dataset.theme !== "light" &&
+      matchMedia("(prefers-color-scheme: dark)").matches);
   root.dataset.theme = isDark ? "light" : "dark";
   try {
     localStorage.theme = root.dataset.theme;

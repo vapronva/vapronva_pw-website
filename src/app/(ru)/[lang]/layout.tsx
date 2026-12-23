@@ -30,13 +30,13 @@ export default async function RootLayout({
     <html
       lang={lang}
       suppressHydrationWarning
-      className={`${inter.className} scheme-light-dark theme-light:scheme-light theme-dark:scheme-dark`}
+      className={`${inter.className} scheme-light-dark`}
     >
       <head>
         <script
           dangerouslySetInnerHTML={{
             __html:
-              'function a(){try{var t=localStorage.theme;if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}}a();addEventListener("pageshow",a)',
+              'function apply(){try{document.documentElement.dataset.theme=localStorage.theme??""}catch{}}apply();addEventListener("pageshow",apply)',
           }}
         />
         <script

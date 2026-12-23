@@ -7,10 +7,8 @@ import { inter, interItalic } from "~/app/fonts/inter";
 export const metadata: Metadata = {
   title: "@vapronva — personal website",
   description:
-    "hi there! so… here you can discover a bit about me, how to get in touch, what i'm up to, and more.",
+    "hi there! hope you're doing well… you've stumbled upon my little corner of the web where you can discover a bit about me, how to get in touch, what i'm up to, and more. enjoy!",
   openGraph: {
-    description:
-      "hi there! hope you're doing well… you've stumbled upon my little corner of the web where you can discover a bit about me, how to get in touch, what i'm up to, and more. enjoy!",
     url: "https://vapronva.pw/",
     siteName: "vapronva.pw",
     type: "website",
@@ -25,6 +23,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${inter.className} ${interItalic.variable} bg-deep-slate`}
     >
+      <head>
+        <base target="_blank" />
+      </head>
       <body className="flex min-h-dvh flex-col">{children}</body>
     </html>
   );

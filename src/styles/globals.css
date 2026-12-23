@@ -2,21 +2,12 @@
 
 @custom-variant glass (&:where([data-look="glass"] *));
 @custom-variant photo (&:where([data-look="photo"] *));
-@custom-variant theme-light (&:where([data-theme="light"], [data-theme="light"] *));
-@custom-variant theme-dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
   --color-regal-blue: #243c5a;
   --color-deep-regal-blue: #0e1825;
   --color-deep-gray: #090c14;
   --color-deep-slate: #080b16;
-  --color-mc_2f7c_4: #2e3d59;
-  --color-ba_b16c_1: #737373;
-  --color-el_82f7_4: #bfcdd9;
-  --color-el_82f7_7: #595659;
-  --color-el_82f7_9: #595959;
-  --color-od_4ba7_12: #a7c6d9;
-  --color-sh_a792_3: #445925;
   --color-cv-bg: light-dark(#f5f7fa, #121315);
   --color-cv-surface: light-dark(#ffffff, #19191c);
   --color-cv-ink: light-dark(#0e1825, #ededef);
@@ -53,19 +44,46 @@
   }
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 @view-transition {
   navigation: auto;
 }
 
-::view-transition-old(.handoff),
-::view-transition-new(.handoff) {
-  animation: none;
+@keyframes reveal {
+  from {
+    clip-path: circle(0 at var(--reveal-center));
+  }
+  to {
+    clip-path: circle(var(--reveal-radius) at var(--reveal-center));
+  }
 }
 
-:root:active-view-transition-type(handoff)::view-transition-group(.magic) {
-  z-index: 1;
-  animation-duration: 600ms;
-  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+:root:active-view-transition-type(handoff) {
+  &::view-transition-group(*) {
+    z-index: 1;
+    animation-duration: 600ms;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  &::view-transition-group(root),
+  &::view-transition-group(cv) {
+    z-index: auto;
+  }
+  &::view-transition-old(root) {
+    animation: none;
+  }
+  &::view-transition-new(root) {
+    display: none;
+  }
+  &::view-transition-new(cv) {
+    animation: reveal 800ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
 }
 
 @media print {

@@ -2,8 +2,6 @@
 
 import { useEffect, useRef } from "react";
 
-import useReducedMotion from "~/components/use-reduced-motion";
-
 type Star = {
   x: number;
   y: number;
@@ -54,12 +52,13 @@ function starOpacity(star: Star, height: number) {
 
 export default function Starfield() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const isReducedMotion = useReducedMotion();
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     const teardown = new AbortController();
+    const { signal } = teardown;
     let width = 0;
     let height = 0;
     let stars: Star[] = [];
@@ -112,7 +111,7 @@ export default function Starfield() {
           draw();
           watchPixelRatio();
         },
-        { once: true, signal: teardown.signal },
+        { once: true, signal },
       );
     const observer = new ResizeObserver(() => {
       fitCanvas();
@@ -125,13 +124,18 @@ export default function Starfield() {
     });
     observer.observe(canvas);
     watchPixelRatio();
-    if (!isReducedMotion) rafId = requestAnimationFrame(frame);
+    const run = () => {
+      cancelAnimationFrame(rafId);
+      if (!reducedMotion.matches) rafId = requestAnimationFrame(frame);
+    };
+    reducedMotion.addEventListener("change", run, { signal });
+    run();
     return () => {
       teardown.abort();
       observer.disconnect();
       cancelAnimationFrame(rafId);
     };
-  }, [isReducedMotion]);
+  }, []);
   return (
     <canvas
       ref={canvasRef}
